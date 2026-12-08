@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sala de voz FP</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#f6881f">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f1ec,#1a0c1b);--panel:light-dark(#fff,#261426);--line:light-dark(#e6dcd3,#3b2439);
+--ink:light-dark(#2e102f,#f3ebf0);--soft:light-dark(#6e5a68,#b9a6b4);--accent:#f6881f;--plum:#2e102f;--talk:#2fd08a;--bad:#e5484d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;display:flex;flex-direction:column}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;margin:0;line-height:1.1}
+button,input{font:inherit;color:inherit}
+input{width:100%;font-size:16px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+input:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 18px;font-weight:500}
+.primary{background:var(--accent);color:var(--plum);font-weight:700}
+.brand{display:block;width:100%;height:auto;border-radius:12px}
+.hlogo{height:44px;width:auto;border-radius:8px;display:block}
+.hl{display:flex;gap:12px;align-items:center}
+.ghost{background:transparent;border:1px solid var(--line)}
+.hidden{display:none!important}
+
+/* entrada */
+#join{flex:1;display:grid;place-items:center;padding:24px}
+.card{width:min(420px,100%);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:28px;display:grid;gap:16px}
+.card h1{font-size:32px}
+.card p{margin:0;color:var(--soft);font-size:15px}
+label{display:grid;gap:6px;font-size:14px;color:var(--soft)}
+#err{color:var(--bad);font-size:14px;min-height:1em}
+
+/* sala */
+#room{flex:1;display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px max(4vw,16px);border-bottom:1px solid var(--line);background:var(--panel)}
+header h2{font-size:22px}
+header small{display:block;color:var(--soft);font-size:13px}
+#grid{flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;padding:24px max(4vw,16px);align-content:start}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 12px 14px;display:grid;justify-items:center;gap:10px;text-align:center}
+.av{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font:700 30px "Inter Tight",sans-serif;color:#fff;box-shadow:0 0 0 3px transparent;transition:box-shadow .12s}
+.tile.talk .av{box-shadow:0 0 0 4px var(--talk),0 0 18px var(--talk)}
+.nm{font-weight:500;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{font-size:12px;color:var(--soft);display:flex;gap:6px;align-items:center;min-height:18px}
+.tag .off{color:var(--bad)}
+.ctl{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.ctl button{min-height:36px;padding:0 10px;font-size:13px;border:1px solid var(--line);background:transparent}
+.ctl button.on{background:var(--bad);border-color:var(--bad);color:#fff}
+.tile input[type=range]{padding:0;border:0;background:none;accent-color:var(--accent);height:24px}
+.bar{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:14px;border-top:1px solid var(--line);background:var(--panel)}
+.bar button.on{background:var(--bad);color:#fff;border-color:var(--bad)}
+#ns:not(.off){border-color:var(--talk)}
+#leave{background:var(--bad);color:#fff}
+#status{font-size:13px;color:var(--soft);text-align:center;padding:0 16px 8px}
+#stage{display:grid;gap:14px;padding:24px max(4vw,16px) 0;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.shot{margin:0;background:#000;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.shot video{display:block;width:100%;max-height:70vh;background:#000;object-fit:contain}
+.shot figcaption{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;background:var(--panel);font-size:14px}
+.shot figcaption button{min-height:36px;padding:0 12px;font-size:13px;border:1px solid var(--line);background:transparent}
+#music{margin:24px max(4vw,16px) 0;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:12px}
+.mhead{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline}
+.mhead strong{font-family:"Inter Tight",Inter,sans-serif;font-size:18px}
+#mNow{color:var(--soft);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+#mForm{display:flex;gap:8px;flex-wrap:wrap}
+#mForm input{flex:1 1 240px;width:auto}
+#mBody{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:16px;align-items:center}
+#ytWrap{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}
+#ytWrap iframe,#ytWrap>div{position:absolute;inset:0;width:100%;height:100%;border:0}
+.mctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mctl button{min-height:40px;padding:0 14px;font-size:14px}
+.mctl button.on{background:var(--bad);color:#fff;border-color:var(--bad)}
+.mctl label{display:flex;align-items:center;gap:8px;font-size:13px}
+.mctl input[type=range]{width:140px;padding:0;border:0;background:none;accent-color:var(--accent)}
+@media(max-width:640px){#mBody{grid-template-columns:minmax(0,1fr)}}
+#micpanel{margin:16px max(4vw,16px) 0;background:var(--panel);border:1px solid var(--accent);border-radius:16px;padding:16px;display:grid;gap:14px}
+.mphead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.mphead strong{font-family:"Inter Tight",Inter,sans-serif;font-size:18px}
+.mpmodes{display:flex;flex-wrap:wrap;gap:8px}
+.mpmodes label{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;font-size:14px;color:var(--ink)}
+.mpmodes input,.pttrow input[type=checkbox]{width:auto;accent-color:var(--accent)}
+.mpmodes label.dis{opacity:.45;cursor:not-allowed}
+#thBox{display:grid;gap:6px}
+#thBox.dis{opacity:.45}
+.throw{display:flex;align-items:center;gap:10px;font-size:14px}
+.throw input{flex:1;padding:0;border:0;background:none;accent-color:var(--accent)}
+.meter{position:relative;height:12px;border-radius:6px;background:var(--line);overflow:hidden}
+#lvl{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--soft);transition:width .06s linear}
+#lvl.open{background:var(--talk)}
+#thMark{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:var(--accent)}
+.hint{margin:0;font-size:13px;color:var(--soft)}
+.pttrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:14px;color:var(--ink)}
+#pttHold{border:1px solid var(--line);background:transparent;touch-action:none;user-select:none}
+#pttHold.on{background:var(--talk);border-color:var(--talk);color:#06281a}
+#mUnlock{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2}
+#mResults{display:grid;gap:8px}
+.mrhead{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;color:var(--soft)}
+.mrhead button{min-height:36px;padding:0 12px;font-size:13px}
+.mrlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:8px;max-height:420px;overflow:auto}
+.mres{display:flex;gap:10px;align-items:center;text-align:left;background:transparent;border:1px solid var(--line);border-radius:12px;padding:6px;min-height:0;font-weight:400}
+.mres:hover,.mres:focus-visible{border-color:var(--accent)}
+.mres img{width:112px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;flex:none;background:#000}
+.mrtx{display:grid;gap:2px;min-width:0}
+.mrtx strong{font-size:14px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mrtx small{font-size:12px;color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hbtns{display:flex;gap:8px;flex-wrap:wrap}
+.ytmrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ytmrow button{min-height:40px;font-size:14px}
+#ytmHint:empty{display:none}
+#ytmSuggest{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border:1px solid var(--accent);border-radius:12px;font-size:14px}
+#ytmSuggest button{min-height:38px;font-size:14px}
+.sens{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--soft)}
+.sens button{min-height:32px;min-width:34px;padding:0 8px;font-size:16px;line-height:1;border:1px solid var(--line);background:transparent}
+@media(prefers-reduced-motion:reduce){.av{transition:none}}
+</style>
+</head>
+<body>
+
+<section id="join">
+  <form class="card" id="joinForm">
+    <img class="brand" src="logo.svg" alt="Felipe Pottratz, head de comunicação">
+    <h1>Sala de voz</h1>
+    <p>Entre com seu nome. Quem abrir o mesmo link cai na mesma sala.</p>
+    <label>Seu nome<input id="name" maxlength="24" autocomplete="nickname" required></label>
+    <label>Sala<input id="roomName" maxlength="32" required></label>
+    <button class="primary" type="submit" id="go">Entrar na sala</button>
+    <div id="err" role="alert"></div>
+    <button class="ghost hidden" id="installJoin" type="button">Instalar como aplicativo</button>
+  </form>
+</section>
+
+<section id="room" class="hidden">
+  <header>
+    <div class="hl"><img class="hlogo" src="logo.svg" alt="Felipe Pottratz"><div><h2 id="roomTitle">Sala</h2><small id="count">conectando…</small></div></div>
+    <div class="hbtns"><button class="ghost hidden" id="install" type="button">Instalar app</button><button class="ghost" id="copy" type="button">Copiar link</button></div>
+  </header>
+  <section id="micpanel" class="hidden" aria-label="Ajustes do microfone">
+    <div class="mphead"><strong>Ajustes do microfone</strong><button class="ghost" id="micClose" type="button">Fechar</button></div>
+    <div class="mpmodes" role="radiogroup" aria-label="Filtro de ruído">
+      <label><input type="radio" name="nsmode" value="iso"> Isolamento de voz (mais forte)</label>
+      <label><input type="radio" name="nsmode" value="ns"> Supressor padrão</label>
+      <label><input type="radio" name="nsmode" value="off"> Sem filtro</label>
+    </div>
+    <div id="thBox">
+      <div class="throw"><span>Sensibilidade</span><input type="range" id="th" min="10" max="70" step="1" aria-label="Sensibilidade do microfone"><span id="thVal"></span></div>
+      <div class="meter" aria-hidden="true"><div id="lvl"></div><div id="thMark"></div></div>
+      <p class="hint">Fale normalmente: a barra fica verde quando o som passa. Arraste a sensibilidade para a esquerda até que mastigar, beber ou soprar fumaça não deixem a barra verde, mas a sua voz sim.</p>
+    </div>
+    <div class="pttrow">
+      <label class="pttrow"><input type="checkbox" id="ptt"> Apertar para falar (tecla V)</label>
+      <button type="button" id="pttHold" class="hidden">Segure aqui (ou a tecla V) para falar</button>
+    </div>
+    <p class="hint">Com "apertar para falar" ligado, o microfone só abre enquanto você segura V ou o botão. A tecla funciona com a aba da sala aberta na frente.</p>
+  </section>
+  <div id="stage" class="hidden"></div>
+  <section id="music" aria-label="Música">
+    <div class="mhead"><strong>Música · YouTube Music</strong><span id="mNow">Nada tocando. Cole um link do YouTube para tocar para a sala.</span></div>
+    <form id="mForm"><input id="mUrl" placeholder="Busque, ou cole um link do YouTube Music / YouTube" autocomplete="off" aria-label="Buscar no YouTube ou colar link"><button class="primary" type="submit">Buscar ou tocar</button></form>
+    <div class="ytmrow"><button class="ghost" id="ytmOpen" type="button">Abrir YouTube Music para escolher</button><button class="ghost" id="ytmPaste" type="button">Colar link copiado e tocar</button></div>
+    <p class="hint" id="ytmHint"></p>
+    <div id="ytmSuggest" class="hidden" aria-live="polite"></div>
+    <div id="mResults" class="hidden" aria-live="polite"></div>
+    <div id="mBody" class="hidden">
+      <div id="ytWrap"><div id="yt"></div><button class="primary hidden" id="mUnlock" type="button">Clique para ativar a música</button></div>
+      <div class="mctl">
+        <button class="ghost hidden" id="mPrev" type="button">Anterior</button>
+        <button class="ghost" id="mPlay" type="button">Pausar para todos</button>
+        <button class="ghost hidden" id="mNext" type="button">Próxima</button>
+        <button class="ghost" id="mStop" type="button">Parar para todos</button>
+        <button class="ghost" id="mSync" type="button">Sincronizar</button>
+        <button class="ghost" id="mMute" type="button">Mutar música (só para mim)</button>
+        <label>Volume <input type="range" id="mVol" min="0" max="100" step="5" aria-label="Volume da música só para mim"></label>
+      </div>
+    </div>
+  </section>
+  <div id="grid" aria-live="polite"></div>
+  <div id="status"></div>
+  <div class="bar">
+    <button class="ghost" id="mute" type="button" title="Atalho: M">Mutar mic</button>
+    <button class="ghost" id="deaf" type="button">Mutar áudio</button>
+    <button class="ghost" id="micset" type="button">Ajustes do mic</button>
+    <button class="ghost" id="share" type="button">Compartilhar tela</button>
+    <button id="leave" type="button">Sair</button>
+  </div>
+</section>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]};
+const MAX=12;
+const $=id=>document.getElementById(id);
+const store={get(k){try{return localStorage.getItem(k)||''}catch(e){return ''}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const slug=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'equipe';
+const colors=['#f6881f','#6b3a8f','#8e5cf7','#c0392b','#14a38b','#e5487d','#3d7bfd','#7a4a1f'];
+const colorOf=s=>{let h=0;for(const ch of s)h=(h*31+ch.charCodeAt(0))>>>0;return colors[h%colors.length]};
+const initials=s=>s.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';
+
+let me={name:'',slot:0,muted:false,deaf:false},peer=null,local=null,room='',prefix='',leaving=false,timer=null,ctx=null;
+const peers=new Map();
+const slotOf=id=>parseInt(id.split('-').pop(),10);
+
+$('name').value=store.get('fpvoz-name');
+$('roomName').value=decodeURIComponent(location.hash.slice(1))||store.get('fpvoz-room')||'fp-equipe';
+
+function status(t){$('status').textContent=t}
+function updateCount(){const n=1+[...peers.values()].filter(p=>p.conn&&p.conn.open).length;$('count').textContent=n+(n===1?' pessoa na sala':' pessoas na sala')}
+
+$('joinForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  me.name=$('name').value.trim().slice(0,24);room=slug($('roomName').value);
+  if(!me.name)return;
+  store.set('fpvoz-name',me.name);store.set('fpvoz-room',room);
+  $('err').textContent='';$('go').disabled=true;$('go').textContent='Pedindo microfone…';
+  let framed=false;try{framed=window.top!==window}catch(x){framed=true}
+  try{
+    if(!window.isSecureContext||!navigator.mediaDevices)throw {name:'Insecure'};
+    local=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1},video:false});
+  }catch(err){
+    const n=err&&err.name;
+    const msg={
+      Insecure:'O navegador só libera microfone em sites https. Abra pelo link https do site, não pelo arquivo baixado.',
+      NotAllowedError:framed?'Você abriu a página dentro de uma pré-visualização, que bloqueia o microfone. Abra pelo link https do site numa aba normal do Chrome/Edge.':'O microfone foi bloqueado. Clique no ícone de cadeado ao lado do endereço → Microfone → Permitir, e recarregue a página. No Windows, confira também Configurações → Privacidade → Microfone → "Permitir que apps da área de trabalho acessem o microfone".',
+      NotFoundError:'Nenhum microfone encontrado. Conecte um fone/microfone e confira em Configurações → Sistema → Som → Entrada.',
+      NotReadableError:'O microfone está ocupado ou travado pelo Windows. Feche Discord, Teams, Zoom ou outro app usando o mic e tente de novo.',
+      OverconstrainedError:'O microfone selecionado não está disponível. Escolha outro dispositivo de entrada no Windows.'
+    }[n]||('Não consegui acessar o microfone ('+(n||'erro desconhecido')+').');
+    $('err').textContent=msg;
+    $('go').disabled=false;$('go').textContent='Entrar na sala';return;
+  }
+  if(typeof Peer==='undefined'){$('err').textContent='Falha ao carregar a biblioteca de conexão. Verifique a internet.';$('go').disabled=false;$('go').textContent='Entrar na sala';local.getTracks().forEach(t=>t.stop());local=null;return}
+  ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume();
+  rawMic=local;$('go').textContent='Ativando isolamento de voz…';
+  nsStreams=(await setupNoise(rawMic))||{ns:null,iso:null};
+  nsMode=pickMode(store.get('fpvoz-nsmode')||(store.get('fpvoz-ns')==='off'?'off':'iso'));
+  local=streamFor(nsMode)||rawMic;
+  pttHeld=false;updNsBtn();watchMic();applyBrowserNs();
+  history.replaceState(null,'','#'+room);
+  prefix='fpvoz-'+room+'-';leaving=false;me.muted=false;me.deaf=false;
+  $('roomTitle').textContent='# '+room;
+  $('join').classList.add('hidden');$('room').classList.remove('hidden');
+  $('go').disabled=false;$('go').textContent='Entrar na sala';
+  renderMe();status('Conectando ao servidor de sinalização…');
+  register(1);
+});
+
+function register(k){
+  if(k>MAX){status('A sala está cheia ('+MAX+' pessoas).');return}
+  const p=new Peer(prefix+k,{config:ICE,debug:0});
+  let opened=false;
+  p.on('open',()=>{opened=true;peer=p;me.slot=k;onReady()});
+  p.on('error',e=>{
+    if(!opened&&e.type==='unavailable-id'){p.destroy();register(k+1);return}
+    if(e.type==='peer-unavailable'){const id=(String(e.message).match(/fpvoz-\S+/)||[])[0];const c=id&&pending.get(id);if(c){pending.delete(id);try{c.close()}catch(x){}}return}
+    console.warn(e);
+    if(!opened)status('Erro de conexão: '+e.type+'. Tente de novo.');
+  });
+}
+const pending=new Map();
+
+function onReady(){
+  status('Conectado. Você é o lugar '+me.slot+'.');
+  peer.on('connection',c=>bindConn(c,false));
+  peer.on('call',acceptCall);
+  peer.on('disconnected',()=>{if(!leaving){status('Conexão com o servidor caiu, reconectando… (as conversas continuam)');try{peer.reconnect()}catch(e){}}});
+  peer.on('open',()=>{if(!leaving)status('Reconectado.')});
+  for(let j=1;j<=MAX;j++)if(j!==me.slot){const c=peer.connect(prefix+j,{reliable:true});c._t=Date.now();pending.set(prefix+j,c);bindConn(c,true)}
+  lastRedial=Date.now();startTicker();
+  updateCount();
+}
+
+function getPeer(id){
+  let p=peers.get(id);
+  if(!p){p={id,slot:slotOf(id),name:'…',muted:false,deaf:false,conn:null,call:null,scall:null,audio:null,el:null,an:null,vol:1,last:Date.now()};peers.set(id,p)}
+  return p;
+}
+function send(c,m){try{c.send(m)}catch(e){}}
+function broadcast(m){for(const p of peers.values())if(p.conn&&p.conn.open)send(p.conn,m)}
+
+function bindConn(c,outgoing){
+  c._init=outgoing?me.slot:slotOf(c.peer);
+  c.on('open',()=>{
+    pending.delete(c.peer);
+    const p=getPeer(c.peer);
+    if(p.conn&&p.conn!==c&&p.conn.open){
+      if(p.conn._init>c._init){c.close();return}
+      const old=p.conn;p.conn=c;old.close();
+    }else p.conn=c;
+    p.last=Date.now();
+    send(c,Object.assign({t:'hi',name:me.name},myState()));
+    renderPeer(p);updateCount();
+  });
+  c.on('data',d=>{
+    const p=peers.get(c.peer);if(!p||p.conn!==c||!d||typeof d!=='object')return;
+    p.last=Date.now();
+    if(d.t==='hi'){p.gotHi=true;p.name=String(d.name||'?').slice(0,24);p.muted=!!d.muted;p.deaf=!!d.deaf;readPeerSens(p,d);renderPeer(p);if(c._init===me.slot&&!p.call)startCall(p);if(shareStream)shareTo(p);sendMusicTo(c)}
+    else if(d.t==='st'){p.muted=!!d.muted;p.deaf=!!d.deaf;readPeerSens(p,d);renderPeer(p)}
+    else if(d.t==='ping'){if((+d.mv||0)<musicV)sendMusicTo(c)}
+    else if(d.t==='ytreq'){if(d.e===MUSIC_EPOCH)sendMusicTo(c)}
+    else if(d.t==='yt'){
+      if(d.e!==MUSIC_EPOCH||!(okId(d.id)||okList(d.list)))return;
+      const st={at:+d.at||0,playing:!!d.playing,by:String(d.by||p.name).slice(0,24)};
+      if(okList(d.list)){st.list=d.list;st.idx=Math.max(0,Math.min(5000,parseInt(d.idx,10)||0))}else st.id=d.id;
+      const v=Math.max(0,Math.min(1e9,parseInt(d.v,10)||0));
+      const key=musicKey(st);
+      if(v<musicV)return;
+      if(v===musicV&&(!music||(music.key!==key&&key<music.key)))return;
+      musicV=v;
+      const isNew=!music||music.key!==key;
+      const changedTrack=!isNew&&st.list&&music.idx!==st.idx;
+      playMusic(st);
+      if(isNew)status(p.name+(st.list?' colocou uma playlist.':' colocou uma música.'));
+      else if(changedTrack)status(p.name+' trocou de música.');
+    }
+    else if(d.t==='ytstop'){
+      if(d.e!==MUSIC_EPOCH)return;
+      const v=Math.max(0,Math.min(1e9,parseInt(d.v,10)||0));
+      if(v<=musicV&&!music)return;
+      if(v<musicV)return;
+      musicV=v;
+      if(music){stopMusic();status(d.silent?'A música foi parada.':p.name+' parou a música.')}
+    }
+    else if(d.t==='scr'&&!d.on){if(p.scall){try{p.scall.close()}catch(e){}p.scall=null}removeStage(p.id)}
+    else if(d.t==='cmd'){
+      if(d.what==='th'){applyRemoteTh(d.val,p.name);return}
+      const v=!!d.val;
+      if(d.what==='mic')me.muted=v;else if(d.what==='deaf')me.deaf=v;else return;
+      applyMic();
+      const acts={mic:v?'mutou seu microfone':'desmutou seu microfone',deaf:v?'desligou seu áudio':'religou seu áudio'};
+      status(p.name+' '+acts[d.what]+'.');
+    }
+  });
+  c.on('close',()=>{const p=peers.get(c.peer);if(p&&p.conn===c)dropPeer(c.peer)});
+  c.on('error',()=>{});
+}
+
+function startCall(p){
+  const call=peer.call(p.id,local,{sdpTransform:tuneOpus});if(!call)return;
+  call._init=me.slot;p.call=call;bindCall(p,call);
+}
+function acceptCall(call){
+  if(call.metadata&&call.metadata.kind==='screen'){acceptScreen(call);return}
+  call._init=slotOf(call.peer);
+  const p=getPeer(call.peer);
+  if(p.call&&p.call!==call&&p.call._init>call._init){call.close();return}
+  if(p.call){const o=p.call;p.call=call;o.close()}else p.call=call;
+  call.answer(local,{sdpTransform:tuneOpus});bindCall(p,call);
+}
+function bindCall(p,call){
+  call.on('stream',s=>{if(p.call!==call)return;attach(p,s)});
+  call.on('close',()=>{if(p.call===call)p.call=null});
+  call.on('error',()=>{});
+  const pc=call.peerConnection;
+  if(pc){
+    pc.addEventListener('iceconnectionstatechange',()=>{
+      if(pc.iceConnectionState==='failed')status('A conexão de áudio com '+p.name+' caiu. Tentando reconectar…');
+    });
+    pc.addEventListener('connectionstatechange',()=>{
+      const st=pc.connectionState;
+      if(st==='failed')recoverCall(p,call);
+      else if(st==='disconnected')setTimeout(()=>{if(pc.connectionState==='disconnected'||pc.connectionState==='failed')recoverCall(p,call)},call._init===me.slot?5000:10000);
+      else if(st==='connected')tuneReceivers(p);
+    });
+  }
+}
+
+function attach(p,stream){
+  if(!p.audio){p.audio=new Audio();p.audio.autoplay=true;document.body.appendChild(p.audio)}
+  p.audio.srcObject=stream;p.audio.volume=p.vol;p.audio.muted=me.deaf;
+  p.audio.play().catch(()=>status('Clique em qualquer lugar para liberar o áudio.'));
+  tuneReceivers(p);
+  try{const src=ctx.createMediaStreamSource(stream);p.an=ctx.createAnalyser();p.an.fftSize=512;src.connect(p.an)}catch(e){}
+}
+
+function dropPeer(id){
+  const p=peers.get(id);if(!p)return;
+  peers.delete(id);
+  try{p.conn&&p.conn.close()}catch(e){}
+  try{p.call&&p.call.close()}catch(e){}
+  try{p.scall&&p.scall.close()}catch(e){}
+  const sc=screenCalls.get(id);if(sc){try{sc.close()}catch(e){}screenCalls.delete(id)}
+  removeStage(id);
+  if(p.audio){p.audio.srcObject=null;p.audio.remove()}
+  if(p.el)p.el.remove();
+  updateCount();
+}
+
+/* tiles */
+function tile(){
+  const el=document.createElement('div');el.className='tile';
+  el.innerHTML='<div class="av"></div><div class="nm"></div><div class="tag"></div><div class="ctl"><button type="button" data-a="mic"></button><button type="button" data-a="deaf"></button></div>';
+  $('grid').appendChild(el);return el;
+}
+let meEl=null,meAn=null;
+function renderMe(){
+  $('grid').innerHTML='';meEl=tile();
+  meEl.querySelector('.av').textContent=initials(me.name);
+  meEl.querySelector('.av').style.background=colorOf(me.name);
+  meEl.querySelector('.nm').textContent=me.name+' (você)';
+  meEl.querySelectorAll('.ctl button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.a==='mic')me.muted=!me.muted;else me.deaf=!me.deaf;applyMic()}));
+  setMeAnalyser();
+  renderMeTag();
+}
+function setMeAnalyser(){
+  try{const src=ctx.createMediaStreamSource(local);meAn=ctx.createAnalyser();meAn.fftSize=512;src.connect(meAn)}catch(e){meAn=null}
+}
+function setCtl(el,muted,deaf){
+  const [m,d]=el.querySelectorAll('.ctl button');
+  m.textContent=muted?'Desmutar mic':'Mutar mic';m.classList.toggle('on',muted);
+  d.textContent=deaf?'Religar áudio':'Mutar áudio';d.classList.toggle('on',deaf);
+}
+function renderMeTag(){
+  if(!meEl)return;setCtl(meEl,me.muted,me.deaf);
+  const t=meEl.querySelector('.tag');t.textContent='';
+  if(me.deaf)t.innerHTML='<span class="off">sem áudio</span>';
+  else if(me.muted)t.innerHTML='<span class="off">mic mutado</span>';
+  else t.textContent=ptt?(pttHeld?'falando (V)':'aperte V para falar'):'mic ligado';
+}
+function renderPeer(p){
+  if(!p.el){
+    p.el=tile();
+    const r=document.createElement('input');r.type='range';r.min='0';r.max='1';r.step='0.05';r.value=String(p.vol);
+    r.setAttribute('aria-label','Volume para mim');r.title='Volume só para você';
+    p.el.querySelectorAll('.ctl button').forEach(b=>b.addEventListener('click',()=>{
+      const what=b.dataset.a,val=what==='mic'?!p.muted:!p.deaf;
+      if(p.conn&&p.conn.open)send(p.conn,{t:'cmd',what,val});
+    }));
+    r.addEventListener('input',()=>{p.vol=+r.value;if(p.audio)p.audio.volume=p.vol});
+    p.el.appendChild(r);
+    const sv=document.createElement('div');sv.className='sens';
+    const minus=document.createElement('button');minus.type='button';minus.textContent='−';minus.title='Deixar o mic de '+p.name+' menos sensível (corta mais barulho)';minus.setAttribute('aria-label','Menos sensível');
+    const lab=document.createElement('span');
+    const plus=document.createElement('button');plus.type='button';plus.textContent='+';plus.title='Deixar o mic de '+p.name+' mais sensível';plus.setAttribute('aria-label','Mais sensível');
+    minus.addEventListener('click',()=>nudgePeerSens(p,-1));plus.addEventListener('click',()=>nudgePeerSens(p,1));
+    sv.append(minus,lab,plus);p.el.appendChild(sv);
+  }
+  p.el.querySelector('.av').textContent=initials(p.name);
+  p.el.querySelector('.av').style.background=colorOf(p.name);
+  p.el.querySelector('.nm').textContent=p.name;
+  const t=p.el.querySelector('.tag');
+  setCtl(p.el,p.muted,p.deaf);updSens(p);
+  t.textContent='';
+  const parts=[];if(p.muted)parts.push('mic mutado');if(p.deaf)parts.push('sem áudio');
+  if(parts.length){const sp=document.createElement('span');sp.className='off';sp.textContent=parts.join(' · ');t.appendChild(sp)}
+  const sg=stages.get(p.id);if(sg)sg.f.querySelector('span').textContent='Tela de '+p.name;
+}
+
+/* indicador de fala */
+const buf=new Uint8Array(512);
+function level(an){if(!an)return 0;an.getByteTimeDomainData(buf);let s=0;for(let i=0;i<buf.length;i++){const v=(buf[i]-128)/128;s+=v*v}return Math.sqrt(s/buf.length)}
+(function loop(){
+  if(meEl)meEl.classList.toggle('talk',!me.muted&&!me.deaf&&level(meAn)>0.03);
+  for(const p of peers.values())if(p.el)p.el.classList.toggle('talk',!p.muted&&!p.deaf&&level(p.an)>0.03);
+  requestAnimationFrame(loop);
+})();
+
+/* compartilhar tela */
+let shareStream=null;
+const screenCalls=new Map(),stages=new Map();
+const canShare=!!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia);
+if(!canShare)$('share').classList.add('hidden');
+function updShareBtn(){$('share').textContent=shareStream?'Parar de compartilhar':'Compartilhar tela';$('share').classList.toggle('on',!!shareStream)}
+async function startShare(){
+  if(!canShare){status('Seu navegador não permite compartilhar a tela. Use Chrome ou Edge no computador.');return}
+  if(!peer){status('Espere conectar à sala antes de compartilhar.');return}
+  try{shareStream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:15},audio:true})}
+  catch(e){shareStream=null;status(e&&e.name==='NotAllowedError'?'Compartilhamento cancelado.':'Não deu para compartilhar a tela ('+((e&&e.name)||'erro')+').');return}
+  const vt=shareStream.getVideoTracks()[0];if(vt)vt.addEventListener('ended',stopShare);
+  addStage('me',me.name,shareStream,true);
+  for(const p of peers.values())if(p.conn&&p.conn.open)shareTo(p);
+  updShareBtn();status('Você está compartilhando a tela.');
+}
+function shareTo(p){
+  if(!shareStream||!peer||screenCalls.has(p.id))return;
+  const c=peer.call(p.id,shareStream,{metadata:{kind:'screen'}});if(!c)return;
+  screenCalls.set(p.id,c);
+  c.on('close',()=>{if(screenCalls.get(p.id)===c)screenCalls.delete(p.id)});
+  c.on('error',()=>{});
+}
+function stopShare(){
+  if(!shareStream)return;
+  shareStream.getTracks().forEach(t=>t.stop());shareStream=null;
+  for(const c of screenCalls.values()){try{c.close()}catch(e){}}
+  screenCalls.clear();
+  broadcast({t:'scr',on:false});
+  removeStage('me');updShareBtn();status('Compartilhamento encerrado.');
+}
+function acceptScreen(call){
+  const p=getPeer(call.peer);
+  if(p.scall&&p.scall!==call){try{p.scall.close()}catch(e){}}
+  p.scall=call;
+  call.answer();
+  call.on('stream',st=>{if(p.scall===call)addStage(p.id,p.name,st,false)});
+  call.on('close',()=>{if(p.scall===call){p.scall=null;removeStage(p.id)}});
+  call.on('error',()=>{});
+}
+function addStage(id,name,stream,self){
+  let st=stages.get(id);
+  if(!st){
+    const f=document.createElement('figure');f.className='shot';
+    f.innerHTML='<video autoplay playsinline></video><figcaption><span></span><button type="button">Tela cheia</button></figcaption>';
+    const v=f.querySelector('video');
+    f.querySelector('button').addEventListener('click',()=>{const r=v.requestFullscreen||v.webkitRequestFullscreen;if(r)Promise.resolve(r.call(v)).catch(()=>{})});
+    $('stage').appendChild(f);st={f,v,self};stages.set(id,st);
+  }
+  st.f.querySelector('span').textContent=self?'Você está compartilhando a tela':'Tela de '+name;
+  st.v.muted=self||me.deaf;st.v.srcObject=stream;st.v.play().catch(()=>{});
+  $('stage').classList.remove('hidden');
+}
+function removeStage(id){
+  const st=stages.get(id);if(!st)return;
+  st.v.srcObject=null;st.f.remove();stages.delete(id);
+  if(!stages.size)$('stage').classList.add('hidden');
+}
+$('share').addEventListener('click',()=>{if(shareStream)stopShare();else startShare()});
+
+/* microfone: supressor (RNNoise), isolamento de voz com sensibilidade, apertar para falar */
+const NS_BASE='https://cdn.jsdelivr.net/npm/@sapphi-red/web-noise-suppressor@0.4.2/dist/';
+let rawMic=null,nsStreams={ns:null,iso:null},nsMode='off',nsCtx=null,rnNode=null,gateNode=null;
+let gateTh=Math.max(-70,Math.min(-10,parseInt(store.get('fpvoz-th'),10)||-50));
+let ptt=store.get('fpvoz-ptt')==='1',pttHeld=false;
+const PTT_KEY='v';
+const withTimeout=(pr,ms)=>Promise.race([pr,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);
+const GATE_SRC=`class FpGate extends AudioWorkletProcessor{
+constructor(){super();this.th=-50;this.env=-100;this.hold=0;this.FLOOR=0.02;this.g=this.FLOOR;this.want=this.FLOOR;this.last=0;
+const sr=sampleRate;this.D=Math.round(0.02*sr);this.buf=new Float32Array(this.D+512);this.w=0;
+this.cA=1-Math.exp(-1/(0.005*sr));this.cR=1-Math.exp(-1/(0.12*sr));
+this.port.onmessage=e=>{if(e.data&&typeof e.data.th==='number')this.th=e.data.th}}
+process(ins,outs){const a=ins[0],dt0=ins[1],det=dt0&&dt0.length?dt0:a,o=outs[0];if(!o||!o[0])return true;const n=o[0].length;
+let s=0,cnt=0;if(det&&det.length){for(let c=0;c<det.length;c++){const ch=det[c];for(let k=0;k<ch.length;k++){s+=ch[k]*ch[k];cnt++}}}
+const db=cnt?10*Math.log10(s/cnt+1e-12):-120;const dt=n/sampleRate;
+this.env+=(db-this.env)*(1-Math.exp(-dt/(db>this.env?0.03:0.06)));
+const isOpen=this.want===1;
+if(this.env>=this.th||(isOpen&&this.env>=this.th-6)){this.want=1;this.hold=0.3}else{this.hold-=dt;if(this.hold<=0)this.want=this.FLOOR}
+const L=this.buf.length,c0=a&&a.length?a[0]:null,c1=a&&a.length>1?a[1]:null,out0=o[0];let g=this.g;
+for(let k=0;k<n;k++){const x=c0?(c1?(c0[k]+c1[k])*0.5:c0[k]):0;this.buf[this.w]=x;const r=(this.w-this.D+L)%L;this.w=(this.w+1)%L;
+g+=(this.want-g)*(this.want>g?this.cA:this.cR);out0[k]=this.buf[r]*g}
+for(let c=1;c<o.length;c++)o[c].set(out0);
+this.g=g;
+if(currentTime-this.last>0.06){this.last=currentTime;this.port.postMessage({db:this.env,open:this.want===1})}
+return true}}
+registerProcessor('fp-gate',FpGate);`;
+async function setupNoise(raw){
+  const AC=window.AudioContext||window.webkitAudioContext;
+  try{nsCtx=new AC({sampleRate:48000})}catch(e){try{nsCtx=new AC()}catch(x){return null}}
+  const src=nsCtx.createMediaStreamSource(raw);
+  let head=src,ns=null,iso=null;
+  try{
+    const lib=await withTimeout(import(NS_BASE+'index.js'),10000);
+    const [bin]=await withTimeout(Promise.all([
+      lib.loadRnnoise({url:NS_BASE+'rnnoise.wasm',simdUrl:NS_BASE+'rnnoise_simd.wasm'}),
+      nsCtx.audioWorklet.addModule(NS_BASE+'rnnoise/workletProcessor.js')
+    ]),10000);
+    rnNode=new lib.RnnoiseWorkletNode(nsCtx,{wasmBinary:bin,maxChannels:2});
+    src.connect(rnNode);head=rnNode;
+    const d=nsCtx.createMediaStreamDestination();rnNode.connect(d);ns=d.stream;
+  }catch(e){console.warn('Supressor de ruído indisponível',e);if(rnNode){try{rnNode.destroy()}catch(x){}rnNode=null}}
+  try{
+    const url=URL.createObjectURL(new Blob([GATE_SRC],{type:'text/javascript'}));
+    await withTimeout(nsCtx.audioWorklet.addModule(url),8000);
+    const hp=nsCtx.createBiquadFilter();hp.type='highpass';hp.frequency.value=110;hp.Q.value=0.7;
+    const lp=nsCtx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=7000;lp.Q.value=0.7;
+    gateNode=new AudioWorkletNode(nsCtx,'fp-gate',{numberOfInputs:2,numberOfOutputs:1,outputChannelCount:[1]});
+    gateNode.port.onmessage=e=>showLevel(e.data);
+    gateNode.port.postMessage({th:gateTh});
+    const d=nsCtx.createMediaStreamDestination();
+    const vh=nsCtx.createBiquadFilter();vh.type='highpass';vh.frequency.value=180;vh.Q.value=0.7;
+    const vl=nsCtx.createBiquadFilter();vl.type='lowpass';vl.frequency.value=2200;vl.Q.value=0.7;
+    head.connect(hp);hp.connect(lp);lp.connect(gateNode,0,0);lp.connect(vh);vh.connect(vl);vl.connect(gateNode,0,1);gateNode.connect(d);iso=d.stream;
+  }catch(e){console.warn('Isolamento de voz indisponível',e);gateNode=null}
+  if(!ns&&!iso){nsCtx.close().catch(()=>{});nsCtx=null;return null}
+  try{await nsCtx.resume()}catch(e){}
+  const myCtx=nsCtx;myCtx.onstatechange=()=>{if(myCtx===nsCtx&&myCtx.state==='suspended')myCtx.resume().catch(()=>{})};
+  return {ns,iso};
+}
+function nsModes(){const m=[];if(nsStreams.iso)m.push('iso');if(nsStreams.ns)m.push('ns');m.push('off');return m}
+function pickMode(want){const m=nsModes();if(m.includes(want))return want;if(want!=='off'&&nsStreams.iso)return 'iso';if(want!=='off'&&nsStreams.ns)return 'ns';return 'off'}
+function streamFor(m){return m==='iso'?nsStreams.iso:m==='ns'?nsStreams.ns:rawMic}
+function micOn(){return !me.muted&&!me.deaf&&(!ptt||pttHeld)}
+function setTrackOn(){if(local)local.getAudioTracks().forEach(t=>t.enabled=micOn())}
+const nsLabels={iso:'Isolamento de voz',ns:'Supressor padrão',off:'Sem filtro'};
+function updNsBtn(){
+  $('micset').textContent='Ajustes do mic: '+nsLabels[nsMode]+(ptt?' · apertar para falar':'');
+  for(const r of document.querySelectorAll('input[name=nsmode]')){
+    r.checked=r.value===nsMode;
+    r.disabled=!nsModes().includes(r.value);
+    r.closest('label').classList.toggle('dis',r.disabled);
+  }
+  $('thBox').classList.toggle('dis',nsMode!=='iso');
+  $('th').disabled=nsMode!=='iso';
+  $('th').value=String(-gateTh);$('thVal').textContent=sensPct(gateTh)+'%';
+  $('thMark').style.left=((gateTh+80)/80*100)+'%';
+  $('ptt').checked=ptt;
+  $('pttHold').classList.toggle('hidden',!ptt);
+  updPttUI();
+}
+function updPttUI(){
+  $('pttHold').textContent=pttHeld?'Falando…':'Segure aqui (ou a tecla V) para falar';
+  $('pttHold').classList.toggle('on',pttHeld);
+  if(meEl){const t=meEl.querySelector('.tag');if(ptt&&!me.muted&&!me.deaf)t.textContent=pttHeld?'falando (V)':'aperte V para falar'}
+}
+function showLevel(d){
+  if(!d||$('micpanel').classList.contains('hidden'))return;
+  const pct=Math.max(0,Math.min(100,(d.db+80)/80*100));
+  $('lvl').style.width=pct+'%';$('lvl').classList.toggle('open',!!d.open&&nsMode==='iso');
+}
+function setNoiseMode(m){
+  if(!rawMic)return;
+  nsMode=pickMode(m);store.set('fpvoz-nsmode',nsMode);
+  local=streamFor(nsMode)||rawMic;
+  const track=local.getAudioTracks()[0];
+  for(const p of peers.values()){
+    const pc=p.call&&p.call.peerConnection;if(!pc)continue;
+    for(const sn of pc.getSenders())if(sn.track&&sn.track.kind==='audio')sn.replaceTrack(track).catch(()=>{});
+  }
+  setMeAnalyser();applyMic();updNsBtn();applyBrowserNs();
+  status({iso:'Isolamento de voz ligado: só passa som acima da sensibilidade escolhida.',ns:'Supressor de ruído padrão ligado.',off:'Filtro desligado (usando só o filtro do navegador).'}[nsMode]);
+}
+function setPttHeld(v){if(!ptt||pttHeld===v)return;pttHeld=v;setTrackOn();updPttUI()}
+$('micset').addEventListener('click',()=>{$('micpanel').classList.toggle('hidden');updNsBtn();if(!$('micpanel').classList.contains('hidden'))$('micpanel').scrollIntoView({behavior:'smooth',block:'nearest'})});
+$('micClose').addEventListener('click',()=>$('micpanel').classList.add('hidden'));
+for(const r of document.querySelectorAll('input[name=nsmode]'))r.addEventListener('change',()=>{if(r.checked)setNoiseMode(r.value)});
+$('th').addEventListener('input',()=>{gateTh=clampTh(-$('th').value);store.set('fpvoz-th',String(gateTh));if(gateNode)gateNode.port.postMessage({th:gateTh});updNsBtn();clearTimeout(thSendT);thSendT=setTimeout(()=>broadcast(Object.assign({t:'st'},myState())),400)});
+let thSendT=null;
+$('ptt').addEventListener('change',()=>{ptt=$('ptt').checked;pttHeld=false;store.set('fpvoz-ptt',ptt?'1':'0');setTrackOn();renderMeTag();updNsBtn();status(ptt?'Apertar para falar ligado: segure V (ou o botão) enquanto fala.':'Apertar para falar desligado.')});
+$('pttHold').addEventListener('pointerdown',e=>{e.preventDefault();setPttHeld(true)});
+for(const ev of ['pointerup','pointerleave','pointercancel'])$('pttHold').addEventListener(ev,()=>setPttHeld(false));
+document.addEventListener('keydown',e=>{if(e.key.toLowerCase()===PTT_KEY&&!e.repeat&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&!$('room').classList.contains('hidden'))setPttHeld(true)});
+document.addEventListener('keyup',e=>{if(e.key.toLowerCase()===PTT_KEY)setPttHeld(false)});
+window.addEventListener('blur',()=>setPttHeld(false));
+
+/* música (YouTube) */
+let yt=null,ytReady=false,ytLoading=null,music=null;
+const MUSIC_EPOCH=3;
+let musicV=0;
+function sendMusicTo(c){const ms=musicState();if(ms)send(c,ms);else if(musicV>0)send(c,{t:'ytstop',v:musicV,e:MUSIC_EPOCH,silent:true})}
+let mMuted=store.get('fpvoz-mmute')==='1',mVol=+(store.get('fpvoz-mvol')||60);
+$('mVol').value=String(mVol);
+const okId=v=>typeof v==='string'&&/^[\w-]{11}$/.test(v);
+const okList=v=>typeof v==='string'&&/^[\w-]{10,80}$/.test(v);
+function ytParse(u){
+  u=String(u||'').trim();
+  if(okId(u))return {id:u,list:null,idx:0};
+  if(okList(u)&&/^(PL|OL|RD|UU|FL|LL)/.test(u))return {id:null,list:u,idx:0};
+  try{
+    const x=new URL(u);
+    if(!/(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/.test(x.hostname))return null;
+    let id=null;
+    if(x.hostname.endsWith('youtu.be'))id=x.pathname.slice(1,12);
+    else{
+      const v=x.searchParams.get('v');if(v)id=v.slice(0,11);
+      const m=x.pathname.match(/\/(shorts|embed|live|v)\/([\w-]{11})/);if(m)id=m[2];
+    }
+    if(!okId(id))id=null;
+    let list=x.searchParams.get('list');if(!okList(list))list=null;
+    const ix=parseInt(x.searchParams.get('index'),10);
+    const idx=list&&ix>0?ix-1:0;
+    if(!id&&!list)return null;
+    return {id,list,idx};
+  }catch(e){}
+  return null;
+}
+function loadYT(){
+  if(ytLoading)return ytLoading;
+  ytLoading=new Promise((res,rej)=>{
+    if(window.YT&&window.YT.Player)return res();
+    const prev=window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady=()=>{if(prev)try{prev()}catch(e){}res()};
+    const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';
+    sc.onerror=()=>{ytLoading=null;rej(new Error('yt'))};
+    document.head.appendChild(sc);
+    setTimeout(()=>{if(!(window.YT&&window.YT.Player)){ytLoading=null;rej(new Error('timeout'))}},15000);
+  });
+  return ytLoading;
+}
+let ytInit=null;
+function ensurePlayer(){
+  if(ytInit)return ytInit;
+  ytInit=loadYT().then(()=>new Promise(res=>{
+    yt=new YT.Player('yt',{width:'100%',height:'100%',
+      playerVars:{controls:1,disablekb:1,rel:0,playsinline:1,iv_load_policy:3,origin:location.origin},
+      events:{onReady:()=>{ytReady=true;applyMusicAudio();res(yt)},onStateChange:onYtState,onError:onYtError}});
+  })).catch(e=>{ytInit=null;throw e});
+  return ytInit;
+}
+const musicKey=st=>st.list?'L:'+st.list:'V:'+st.id;
+function ytIdx(){try{const i=yt.getPlaylistIndex();return typeof i==='number'&&i>=0?i:0}catch(e){return 0}}
+function ytLen(){try{const l=yt.getPlaylist();return Array.isArray(l)?l.length:0}catch(e){return 0}}
+async function playMusic(st){
+  $('mBody').classList.remove('hidden');
+  const key=musicKey(st);
+  const same=music&&music.key===key;
+  music={key,id:st.id||null,list:st.list||null,idx:st.idx||0,by:st.by,playing:st.playing};
+  updMusicUI();
+  try{await ensurePlayer()}catch(e){status('Não consegui carregar o YouTube. Verifique a internet.');return}
+  if(!music||music.key!==key)return;
+  const at=st.at||0;
+  if(!same){
+    if(st.list){
+      const opt={listType:'playlist',list:st.list,index:st.idx||0,startSeconds:at};
+      if(st.playing)yt.loadPlaylist(opt);else yt.cuePlaylist(opt);
+    }else{
+      if(st.playing)yt.loadVideoById({videoId:st.id,startSeconds:at});
+      else yt.cueVideoById({videoId:st.id,startSeconds:at});
+    }
+  }else if(st.list&&ytIdx()!==(st.idx||0)){
+    yt.playVideoAt(st.idx||0);
+    if(!st.playing)setTimeout(()=>{if(music&&!music.playing)yt.pauseVideo()},900);
+  }else{
+    const cur=yt.getCurrentTime?yt.getCurrentTime()||0:0;
+    if(Math.abs(cur-at)>3)yt.seekTo(at,true);
+    if(st.playing)yt.playVideo();else yt.pauseVideo();
+  }
+  applyMusicAudio();updMusicUI();checkBlocked();
+}
+let blockTimer=null;
+function checkBlocked(){
+  clearTimeout(blockTimer);$('mUnlock').classList.add('hidden');
+  blockTimer=setTimeout(()=>{
+    if(!music||!music.playing||!yt||!ytReady||!window.YT)return;
+    const s=yt.getPlayerState();
+    if(s===YT.PlayerState.UNSTARTED||s===YT.PlayerState.CUED)$('mUnlock').classList.remove('hidden');
+  },3500);
+}
+function musicState(){
+  if(!music)return null;
+  const live=yt&&ytReady;
+  const at=live&&yt.getCurrentTime?yt.getCurrentTime()||0:0;
+  const st={t:'yt',at,playing:music.playing,by:music.by,v:musicV,e:MUSIC_EPOCH};
+  if(music.list){st.list=music.list;st.idx=live?ytIdx():music.idx}else st.id=music.id;
+  return st;
+}
+function stopMusic(){
+  if(yt&&ytReady){try{yt.stopVideo()}catch(e){}}
+  music=null;clearTimeout(blockTimer);$('mUnlock').classList.add('hidden');$('mBody').classList.add('hidden');updMusicUI();
+}
+function resumeMusic(){
+  if(!music||!music.playing||!yt||!ytReady||!window.YT)return;
+  const s=yt.getPlayerState();
+  if(s!==YT.PlayerState.PLAYING&&s!==YT.PlayerState.BUFFERING)yt.playVideo();
+}
+function applyMusicAudio(){
+  if(!yt||!ytReady)return;
+  yt.setVolume(mVol);
+  if(mMuted||me.deaf)yt.mute();else yt.unMute();
+}
+function stepTrack(d){
+  if(!music||!music.list||!yt||!ytReady)return;
+  const n=ytLen(),cur=ytIdx();
+  let i=cur+d;
+  if(n&&i>=n)i=0;
+  if(i<0)i=n?n-1:0;
+  music.idx=i;music.playing=true;
+  yt.playVideoAt(i);updMusicUI();
+  musicV++;
+  broadcast({t:'yt',list:music.list,idx:i,at:0,playing:true,by:music.by,v:musicV,e:MUSIC_EPOCH});
+  status(d>0?'Você pulou para a próxima música.':'Você voltou para a música anterior.');
+}
+function updMusicUI(){
+  let title='',pos='';
+  try{title=(yt&&ytReady&&yt.getVideoData&&yt.getVideoData().title)||''}catch(e){}
+  if(music&&music.list&&yt&&ytReady){const n=ytLen();if(n)pos=' · faixa '+(ytIdx()+1)+' de '+n}
+  $('mNow').textContent=music?('Tocando: '+(title||'carregando…')+pos+' · colocada por '+music.by):'Nada tocando. Abra o YouTube Music, copie o link da música ou playlist e cole aqui para tocar para a sala.';
+  $('mPlay').textContent=music&&music.playing?'Pausar para todos':'Tocar para todos';
+  $('mPrev').classList.toggle('hidden',!(music&&music.list));
+  $('mNext').classList.toggle('hidden',!(music&&music.list));
+  $('mMute').textContent=mMuted?'Ouvir a música':'Mutar música (só para mim)';
+  $('mMute').classList.toggle('on',mMuted);
+}
+function onYtState(e){
+  if(!window.YT)return;
+  if(e.data===YT.PlayerState.PLAYING)$('mUnlock').classList.add('hidden');
+  if(e.data===YT.PlayerState.PLAYING||e.data===YT.PlayerState.CUED){if(music&&music.list)music.idx=ytIdx();updMusicUI()}
+  if(e.data===YT.PlayerState.ENDED&&music){music.playing=false;updMusicUI()}
+}
+function onYtError(e){
+  const c=e&&e.data;
+  if(music&&music.list&&(c===101||c===150||c===100)){status('Uma música da playlist não pode tocar fora do YouTube. Pulando…');setTimeout(()=>{if(music&&music.list&&yt)yt.nextVideo()},800);return}
+  status(c===101||c===150?'O dono desse vídeo não permite tocar fora do YouTube. Tente outro link.':'Não deu para tocar esse vídeo. Tente outro link.');
+}
+$('mForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const raw=$('mUrl').value.trim();
+  if(!raw)return;
+  const r=ytParse(raw);
+  if(!r){
+    if(/^https?:\/\//i.test(raw)){status('Esse link não parece ser do YouTube.');return}
+    doSearch(raw.slice(0,120));return;
+  }
+  hideResults();
+  $('mUrl').value='';
+  const st={at:0,playing:true,by:me.name};
+  if(r.list){st.list=r.list;st.idx=r.idx}else st.id=r.id;
+  musicV++;
+  playMusic(st);broadcast(Object.assign({t:'yt',v:musicV,e:MUSIC_EPOCH},st));
+  status(r.list?'Você colocou uma playlist para a sala.':'Você colocou uma música para a sala.');
+});
+$('mPlay').addEventListener('click',()=>{
+  if(!music)return;
+  music.playing=!music.playing;
+  if(yt&&ytReady){if(music.playing)yt.playVideo();else yt.pauseVideo()}
+  updMusicUI();
+  musicV++;
+  const ms=musicState();if(ms)broadcast(ms);
+});
+$('mUnlock').addEventListener('click',()=>{if(yt&&ytReady){applyMusicAudio();yt.playVideo()}$('mUnlock').classList.add('hidden')});
+$('mSync').addEventListener('click',()=>{if(!peers.size){status('Não tem ninguém na sala para sincronizar.');return}broadcast({t:'ytreq',e:MUSIC_EPOCH});if(music&&yt&&ytReady&&music.playing)yt.playVideo();status('Pedindo a música atual para a sala…')});
+$('mPrev').addEventListener('click',()=>stepTrack(-1));
+$('mNext').addEventListener('click',()=>stepTrack(1));
+$('mStop').addEventListener('click',()=>{if(!music)return;stopMusic();musicV++;broadcast({t:'ytstop',v:musicV,e:MUSIC_EPOCH});status('Você parou a música.')});
+$('mMute').addEventListener('click',()=>{mMuted=!mMuted;store.set('fpvoz-mmute',mMuted?'1':'0');applyMusicAudio();updMusicUI()});
+$('mVol').addEventListener('input',()=>{mVol=+$('mVol').value;store.set('fpvoz-mvol',String(mVol));if(mVol>0&&mMuted){mMuted=false;store.set('fpvoz-mmute','0');updMusicUI()}applyMusicAudio()});
+updMusicUI();
+
+/* busca no YouTube */
+const YT_API_KEY='';
+const INV_HOSTS=['https://inv.nadeko.net','https://invidious.nerdvpn.de','https://yt.chocolatemoo53.com','https://invidious.tiekoetter.com'];
+const searchCache=new Map();
+const decodeHtml=t=>{try{return new DOMParser().parseFromString(String(t||''),'text/html').documentElement.textContent}catch(e){return String(t||'')}};
+const fmtDur=s=>{s=+s||0;if(!s)return '';const m=Math.floor(s/60),x=s%60;return m+':'+String(x).padStart(2,'0')};
+function fetchJson(url,ms){
+  const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),ms);
+  return fetch(url,{signal:ctl.signal}).then(async r=>{const j=await r.json().catch(()=>null);if(!r.ok){const e=new Error('http '+r.status);e.status=r.status;e.body=j;throw e}return j}).finally(()=>clearTimeout(t));
+}
+async function searchYouTube(q){
+  if(searchCache.has(q))return searchCache.get(q);
+  let items=null,lastErr=null;
+  if(YT_API_KEY){
+    const u='https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=10&regionCode=BR&relevanceLanguage=pt&q='+encodeURIComponent(q)+'&key='+encodeURIComponent(YT_API_KEY);
+    try{
+      const j=await fetchJson(u,8000);
+      items=(j.items||[]).filter(it=>it.id&&okId(it.id.videoId)).map(it=>({id:it.id.videoId,title:decodeHtml(it.snippet&&it.snippet.title),channel:decodeHtml(it.snippet&&it.snippet.channelTitle),dur:''}));
+    }catch(e){
+      const reason=e.body&&e.body.error&&e.body.error.errors&&e.body.error.errors[0]&&e.body.error.errors[0].reason;
+      if(reason==='quotaExceeded'||reason==='dailyLimitExceeded'){const er=new Error('quota');er.kind='quota';throw er}
+      lastErr=e;
+    }
+  }
+  if(!items){
+    for(const h of INV_HOSTS){
+      try{
+        const j=await fetchJson(h+'/api/v1/search?type=video&region=BR&q='+encodeURIComponent(q),6000);
+        if(!Array.isArray(j))continue;
+        items=j.filter(it=>it&&it.type==='video'&&okId(it.videoId)).slice(0,10).map(it=>({id:it.videoId,title:String(it.title||''),channel:String(it.author||''),dur:fmtDur(it.lengthSeconds)}));
+        if(items.length)break;
+      }catch(e){lastErr=e}
+    }
+  }
+  if(!items){const er=new Error('unavailable');er.kind=YT_API_KEY?'error':'nokey';er.cause=lastErr;throw er}
+  searchCache.set(q,items);
+  return items;
+}
+function hideResults(){$('mResults').classList.add('hidden');$('mResults').textContent=''}
+function resultsMsg(t){const r=$('mResults');r.textContent='';const p=document.createElement('p');p.className='hint';p.textContent=t;r.appendChild(p);r.classList.remove('hidden')}
+function playVideoForAll(id){
+  musicV++;
+  const st={id,at:0,playing:true,by:me.name};
+  playMusic(st);broadcast(Object.assign({t:'yt',v:musicV,e:MUSIC_EPOCH},st));
+}
+function showResults(items,q){
+  const r=$('mResults');r.textContent='';
+  if(!items.length){resultsMsg('Nada encontrado para "'+q+'".');return}
+  const head=document.createElement('div');head.className='mrhead';
+  const s=document.createElement('span');s.textContent='Resultados para "'+q+'"';
+  const x=document.createElement('button');x.type='button';x.className='ghost';x.textContent='Fechar';x.addEventListener('click',hideResults);
+  head.append(s,x);r.appendChild(head);
+  const list=document.createElement('div');list.className='mrlist';
+  for(const it of items){
+    const b=document.createElement('button');b.type='button';b.className='mres';
+    const img=document.createElement('img');img.loading='lazy';img.alt='';img.src='https://i.ytimg.com/vi/'+it.id+'/mqdefault.jpg';img.addEventListener('error',()=>{img.style.visibility='hidden'});
+    const tx=document.createElement('span');tx.className='mrtx';
+    const t=document.createElement('strong');t.textContent=it.title||'(sem título)';
+    const c=document.createElement('small');c.textContent=[it.channel,it.dur].filter(Boolean).join(' · ');
+    tx.append(t,c);b.append(img,tx);
+    b.addEventListener('click',()=>{hideResults();playVideoForAll(it.id);status('Você colocou "'+(it.title||'uma música')+'" para a sala.')});
+    list.appendChild(b);
+  }
+  r.appendChild(list);r.classList.remove('hidden');
+}
+let searchSeq=0;
+async function doSearch(q){
+  const my=++searchSeq;
+  resultsMsg('Buscando "'+q+'"…');
+  try{
+    const items=await searchYouTube(q);
+    if(my===searchSeq)showResults(items,q);
+  }catch(e){
+    if(my!==searchSeq)return;
+    resultsMsg(e.kind==='quota'?'O limite diário de buscas do YouTube acabou (renova de madrugada). Enquanto isso, cole o link do vídeo direto.':e.kind==='nokey'?'A busca do YouTube está indisponível agora. Cole o link do vídeo ou da playlist direto.':'Não consegui buscar agora. Tente de novo ou cole o link direto.');
+  }
+}
+
+/* escolher no YouTube Music */
+let ytmLastClip='';
+function playLinkForAll(raw){
+  const r=ytParse(String(raw||'').trim());if(!r)return false;
+  hideResults();
+  const st={at:0,playing:true,by:me.name};
+  if(r.list){st.list=r.list;st.idx=r.idx}else st.id=r.id;
+  musicV++;
+  playMusic(st);broadcast(Object.assign({t:'yt',v:musicV,e:MUSIC_EPOCH},st));
+  status(r.list?'Você colocou uma playlist para a sala.':'Você colocou uma música para a sala.');
+  return true;
+}
+function showYtmSuggest(t){
+  const b=$('ytmSuggest');b.textContent='';
+  const s=document.createElement('span');s.textContent='Você copiou um link do YouTube Music.';
+  const go=document.createElement('button');go.type='button';go.className='primary';go.textContent='Tocar para todos';
+  go.addEventListener('click',()=>{b.classList.add('hidden');playLinkForAll(t)});
+  const no=document.createElement('button');no.type='button';no.className='ghost';no.textContent='Agora não';
+  no.addEventListener('click',()=>b.classList.add('hidden'));
+  b.append(s,go,no);b.classList.remove('hidden');
+}
+$('ytmOpen').addEventListener('click',()=>{
+  const w=window.open('https://music.youtube.com/','fpvoz-ytm','width=1100,height=820');
+  if(!w){status('O navegador bloqueou a janela. Libere pop-ups para este site ou abra music.youtube.com em outra aba.');return}
+  $('ytmHint').textContent='No YouTube Music: escolha a música ou playlist, toque em ⋮ → Compartilhar → Copiar link e volte aqui.';
+});
+$('ytmPaste').addEventListener('click',async()=>{
+  let t='';
+  try{t=(await navigator.clipboard.readText()).trim()}catch(e){status('O navegador não deixou ler o que você copiou. Cole o link no campo de busca (Ctrl+V).');$('mUrl').focus();return}
+  if(playLinkForAll(t)){ytmLastClip=t;$('ytmSuggest').classList.add('hidden')}
+  else status('O que está copiado não é um link do YouTube Music. No YouTube Music: ⋮ → Compartilhar → Copiar link.');
+});
+$('mUrl').addEventListener('paste',()=>setTimeout(()=>{const v=$('mUrl').value.trim();if(ytParse(v)){$('mUrl').value='';ytmLastClip=v;playLinkForAll(v)}},0));
+window.addEventListener('focus',async()=>{
+  if($('room').classList.contains('hidden'))return;
+  try{
+    const p=await navigator.permissions.query({name:'clipboard-read'});
+    if(p.state!=='granted')return;
+    const t=(await navigator.clipboard.readText()).trim();
+    if(!t||t===ytmLastClip||!ytParse(t))return;
+    ytmLastClip=t;showYtmSuggest(t);
+  }catch(e){}
+});
+
+/* instalar como aplicativo */
+let installEvt=null;
+const isStandalone=()=>(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+function updInstall(){const show=!!installEvt&&!isStandalone();$('install').classList.toggle('hidden',!show);$('installJoin').classList.toggle('hidden',!show)}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;updInstall()});
+window.addEventListener('appinstalled',()=>{installEvt=null;updInstall();status('Aplicativo instalado. Procure "Sala FP" no menu Iniciar ou na área de trabalho.')});
+async function doInstall(){if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;updInstall()}
+$('install').addEventListener('click',doInstall);$('installJoin').addEventListener('click',doInstall);
+if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(rs=>{for(const r of rs){const u=(r.active||r.installing||r.waiting||{}).scriptURL||'';if(!/fp-sw\.js/.test(u))r.unregister()}}).catch(()=>{});navigator.serviceWorker.register('fp-sw.js').catch(()=>{})}
+
+/* estabilidade da conexão e do áudio */
+let ticker=null,lastRedial=0;
+function tuneOpus(sdp){
+  try{
+    const m=sdp.match(/a=rtpmap:(\d+) opus\/48000/i);if(!m)return sdp;
+    const pt=m[1],re=new RegExp('a=fmtp:'+pt+' ([^\\r\\n]*)');
+    if(!re.test(sdp))return sdp;
+    return sdp.replace(re,(all,params)=>{
+      const kv={};for(const x of params.split(';')){const i=x.indexOf('=');if(i>0)kv[x.slice(0,i).trim()]=x.slice(i+1).trim()}
+      Object.assign(kv,{useinbandfec:'1',usedtx:'0',stereo:'0',maxaveragebitrate:'64000'});
+      return 'a=fmtp:'+pt+' '+Object.entries(kv).map(([k,v])=>k+'='+v).join(';');
+    });
+  }catch(e){return sdp}
+}
+function tuneReceivers(p){
+  try{const pc=p.call&&p.call.peerConnection;if(pc)for(const r of pc.getReceivers())if(r.track&&r.track.kind==='audio'&&'jitterBufferTarget' in r)r.jitterBufferTarget=120}catch(e){}
+}
+function redial(){
+  if(!peer||peer.disconnected||peer.destroyed||leaving)return;
+  const now=Date.now();
+  for(let j=1;j<=MAX;j++){
+    if(j===me.slot)continue;
+    const id=prefix+j,p=peers.get(id);
+    if(p&&p.conn&&p.conn.open)continue;
+    const old=pending.get(id);
+    if(old){if(now-(old._t||0)<15000)continue;try{old.close()}catch(e){}pending.delete(id)}
+    const c=peer.connect(id,{reliable:true});c._t=now;pending.set(id,c);bindConn(c,true);
+  }
+}
+function recoverCall(p,call){
+  if(leaving||peers.get(p.id)!==p||p.call!==call)return;
+  p.call=null;try{call.close()}catch(e){}
+  setTimeout(()=>{if(!leaving&&peers.get(p.id)===p&&!p.call&&p.conn&&p.conn.open)startCall(p)},call._init===me.slot?800:4000);
+}
+function tick(){
+  if(!peer||leaving)return;
+  const now=Date.now();
+  if(peer.disconnected&&!peer.destroyed){try{peer.reconnect()}catch(e){}}
+  for(const p of [...peers.values()]){
+    if(p.conn&&p.conn.open)send(p.conn,{t:'ping',mv:musicV});
+    const st=p.call&&p.call.peerConnection&&p.call.peerConnection.connectionState;
+    if(p.conn&&now-p.last>60000&&st!=='connected'){dropPeer(p.id);continue}
+    if(p.conn&&p.conn.open&&p.gotHi&&!p.call){
+      p.noCall=(p.noCall||0)+1;
+      if(p.noCall>=2&&(p.conn._init===me.slot||p.noCall>=4)){p.noCall=0;startCall(p)}
+    }else p.noCall=0;
+  }
+  if(now-lastRedial>20000){lastRedial=now;redial()}
+}
+function startTicker(){
+  if(ticker)return;
+  try{
+    ticker=new Worker(URL.createObjectURL(new Blob(['setInterval(function(){postMessage(0)},4000)'],{type:'text/javascript'})));
+    ticker.onmessage=tick;
+  }catch(e){ticker=null;clearInterval(timer);timer=setInterval(tick,4000)}
+}
+function applyBrowserNs(){
+  const t=rawMic&&rawMic.getAudioTracks()[0];if(!t||!t.applyConstraints)return;
+  t.applyConstraints({echoCancellation:true,autoGainControl:true,noiseSuppression:nsMode==='off'}).catch(()=>{});
+}
+let micRecovering=false;
+function watchMic(){const t=rawMic&&rawMic.getAudioTracks()[0];if(t)t.addEventListener('ended',recoverMic,{once:true})}
+async function recoverMic(){
+  if(leaving||!rawMic||micRecovering)return;
+  micRecovering=true;
+  status('O microfone foi desconectado. Tentando reconectar…');
+  let nr=null;
+  for(let k=0;k<5&&!nr&&!leaving;k++){
+    try{nr=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1},video:false})}
+    catch(e){await new Promise(r=>setTimeout(r,2000))}
+  }
+  if(!nr||leaving){micRecovering=false;if(!leaving)status('Não achei nenhum microfone. Conecte um e recarregue a página.');return}
+  if(rnNode){try{rnNode.destroy()}catch(e){}rnNode=null}
+  const oldCtx=nsCtx;nsCtx=null;gateNode=null;
+  try{rawMic.getTracks().forEach(t=>t.stop())}catch(e){}
+  for(const s of [nsStreams.ns,nsStreams.iso])if(s)s.getTracks().forEach(t=>t.stop());
+  if(oldCtx)oldCtx.close().catch(()=>{});
+  rawMic=nr;
+  nsStreams=(await setupNoise(rawMic))||{ns:null,iso:null};
+  watchMic();setNoiseMode(nsMode);
+  micRecovering=false;
+  status('Microfone reconectado.');
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(ctx)ctx.resume().catch(()=>{});if(nsCtx)nsCtx.resume().catch(()=>{});tick()}});
+
+/* sensibilidade do mic (minha e dos outros) */
+const sensPct=th=>Math.round((-10-th)/60*100);
+const clampTh=v=>Math.max(-70,Math.min(-10,Math.round(v)));
+function myState(){return {muted:me.muted,deaf:me.deaf,th:gateTh,nsm:nsMode}}
+function readPeerSens(p,d){
+  const t=Number(d.th);p.th=Number.isFinite(t)?clampTh(t):null;
+  p.nsm=['iso','ns','off'].includes(d.nsm)?d.nsm:null;
+}
+function updSens(p){
+  if(!p.el)return;const l=p.el.querySelector('.sens span');if(!l)return;
+  l.textContent=p.th===null||p.th===undefined?'Sensib.: —':'Sensib.: '+sensPct(p.th)+'%'+(p.nsm&&p.nsm!=='iso'?' (sem filtro)':'');
+}
+function nudgePeerSens(p,dir){
+  if(!p.conn||!p.conn.open)return;
+  const cur=p.th===null||p.th===undefined?-50:p.th;
+  const nt=clampTh(cur+(dir<0?5:-5));
+  p.th=nt;p.nsm='iso';updSens(p);
+  send(p.conn,{t:'cmd',what:'th',val:nt});
+  status('Sensibilidade do mic de '+p.name+': '+sensPct(nt)+'%.');
+}
+function applyRemoteTh(val,who){
+  const n=Number(val);if(!Number.isFinite(n))return;
+  gateTh=clampTh(n);store.set('fpvoz-th',String(gateTh));
+  if(gateNode)gateNode.port.postMessage({th:gateTh});
+  if(nsMode!=='iso'&&nsStreams.iso)setNoiseMode('iso');
+  updNsBtn();broadcast(Object.assign({t:'st'},myState()));
+  status(who+' ajustou a sensibilidade do seu mic para '+sensPct(gateTh)+'%. Você pode mudar em "Ajustes do mic".');
+}
+
+/* controles */
+function applyMic(){
+  const on=micOn();
+  if(local)local.getAudioTracks().forEach(t=>t.enabled=on);
+  $('mute').classList.toggle('on',me.muted);$('mute').textContent=me.muted?'Desmutar mic':'Mutar mic';
+  $('deaf').classList.toggle('on',me.deaf);$('deaf').textContent=me.deaf?'Religar áudio':'Mutar áudio';
+  for(const p of peers.values())if(p.audio)p.audio.muted=me.deaf;
+  for(const st of stages.values())if(!st.self)st.v.muted=me.deaf;
+  applyMusicAudio();
+  broadcast(Object.assign({t:'st'},myState()));renderMeTag();
+}
+$('mute').addEventListener('click',()=>{me.muted=!me.muted;applyMic()});
+$('deaf').addEventListener('click',()=>{me.deaf=!me.deaf;applyMic()});
+document.addEventListener('keydown',e=>{
+  if(e.key.toLowerCase()==='m'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&!$('room').classList.contains('hidden')){me.muted=!me.muted;applyMic()}
+});
+document.addEventListener('click',()=>{if(ctx)ctx.resume();if(nsCtx)nsCtx.resume();resumeMusic();for(const p of peers.values())if(p.audio&&p.audio.paused)p.audio.play().catch(()=>{})});
+$('copy').addEventListener('click',async()=>{
+  const url=location.origin+location.pathname+'#'+room;
+  try{await navigator.clipboard.writeText(url);$('copy').textContent='Link copiado!'}catch(e){$('copy').textContent=url}
+  setTimeout(()=>$('copy').textContent='Copiar link',2500);
+});
+function leave(){
+  stopShare();
+  stopMusic();
+  leaving=true;clearInterval(timer);
+  for(const id of [...peers.keys()])dropPeer(id);
+  pending.clear();
+  try{peer&&peer.destroy()}catch(e){}peer=null;
+  for(const st of [local,rawMic,nsStreams.ns,nsStreams.iso])if(st)st.getTracks().forEach(t=>t.stop());
+  local=rawMic=null;nsStreams={ns:null,iso:null};gateNode=null;pttHeld=false;
+  if(rnNode){try{rnNode.destroy()}catch(e){}rnNode=null}
+  if(nsCtx){nsCtx.close().catch(()=>{});nsCtx=null}
+}
+$('leave').addEventListener('click',()=>{leave();$('room').classList.add('hidden');$('join').classList.remove('hidden');status('')});
+window.addEventListener('beforeunload',leave);
+}
+</script>
+</body>
+</html>
