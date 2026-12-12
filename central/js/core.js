@@ -12,7 +12,7 @@ C.COLORS=['#bba0e1','#e89aa6','#f0a875','#e6c86e','#9fcf9a','#7ccbc4','#8db8ee',
 C.CLIENTS=[
   ['Alta Monte Fondue','#e89aa6'],['Reino da Boêmia','#c79be0'],['Riviera Restaurante','#7ccbc4'],['DMontreux Restaurant','#f0a875'],
   ['DMontreux Turismo','#e6c86e'],['Chateau São Francisco','#d58c8c'],['Blend Restaurant','#9fcf9a'],['Castelo Landelom','#8db8ee'],
-  ['Santos Barbearia','#c9b89c'],['O Suíço','#ef8f6f'],['RF Store','#b5a2f0'],['Alpha Dantas','#86d0b0'],['FP Head Comunica','#bba0e1'],['Felipe Pottratz','#f6b26b']
+  ['Santos Barbearia','#c9b89c'],['O Suíço','#ef8f6f'],['RF Store','#b5a2f0'],['Alpha Dantas','#86d0b0'],['FP Head Comunica','#bba0e1'],['Felipe Pottratz','#f6b26b'],['Gramado Tour Receptivo','#a9c97a']
 ];
 /* clientes sempre em ordem alfabética (A→Z, sem ligar para acento ou maiúscula) */
 C.byName=(a,b)=>String(a).localeCompare(String(b),'pt-BR',{sensitivity:'base',numeric:true});
