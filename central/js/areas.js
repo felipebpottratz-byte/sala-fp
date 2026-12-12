@@ -33,8 +33,6 @@ function imount(v){
     card('pauta','Tarefas','Entregas com dia na agenda e seção no cronograma.',pend+(pend===1?' tarefa pendente':' tarefas pendentes'))+
     card('influenciadores','Influenciadores','Cadastro, parceiros por cliente e termo de aceite com cupom comissionado.',(C.influCount?C.influCount():0)+' cadastrados',1)+
     card('disparos','Disparos WhatsApp','Mensagens prontas abertas com um clique, até 30 por dia.','Abrir fila')+
-    card('lembretes','Lembretes Xará','Lembretes com dia, hora e repetição, com envio pelo WhatsApp.',(()=>{const r=C.lembResumo?C.lembResumo():{late:0,hoje:0,total:0};return r.hoje+' para hoje'+(r.late?' · '+r.late+' atrasados':'')})())+
-    card('objetivos','Objetivos pessoais','Metas com nome e mês para finalizar, divididas em passos.',(C.S.objetivos?C.S.objetivos.all().filter(o=>!o.done).length:0)+' em andamento')+
     card('referencias','Referências','Inspirações, links e imagens para os próximos conteúdos.',C.S.refs.map.size+' referências',1)+
     card('caixa','Financeiro (Caixa)','A planilha de entradas e saídas, separada entre FP e Felipe, com gastos por categoria.',C.caixaSaldo&&C.caixaSaldo()!=null?'Saldo da planilha '+money(C.caixaSaldo()):'Abrir planilha')+
     card('hoteis','Hotéis','Parceiros de hospedagem separados por região e contato.',hot+' registros')+
